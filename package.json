@@ -1,0 +1,27 @@
+{
+  "name": "dash-wave-standard",
+  "version": "1.0.0-draft.1",
+  "private": true,
+  "description": "Three questions turn your idea into a proposal people can back. The Dash Wave Standard: the text, a reader, a card and test files.",
+  "license": "(MIT AND CC-BY-4.0)",
+  "author": "August James",
+  "homepage": "https://www.motus.love/waves/standard",
+  "repository": { "type": "git", "url": "git+https://github.com/InitiumBuilders/Dash-Wave-Standard.git" },
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "exports": {
+    ".": "./src/dashwave.js",
+    "./get-public": "./src/get-public.js",
+    "./card": "./dist/card.js",
+    "./schema.json": "./schema.json",
+    "./vectors.json": "./vectors.json",
+    "./contract.json": "./contract.json"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test \"tests/*.test.mjs\"",
+    "sign": "node scripts/sign.mjs"
+  },
+  "dependencies": { "@noble/curves": "1.9.7", "@noble/hashes": "1.8.0" },
+  "devDependencies": { "esbuild": "0.28.2" }
+}

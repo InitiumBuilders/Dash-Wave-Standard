@@ -1,0 +1,609 @@
+{
+  "wave": {
+    "type": "object",
+    "description": "A Dash Wave. Whoever writes it is its builder. Its home never changes.",
+    "documentsMutable": true,
+    "canBeDeleted": true,
+    "immutable": [
+      "home",
+      "homeHash"
+    ],
+    "properties": {
+      "home": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 300,
+        "position": 0,
+        "description": "Its home: the https address where people read it. The file there names this document in \"platform\".",
+        "pattern": "^https://[!-~]+$"
+      },
+      "homeHash": {
+        "type": "array",
+        "byteArray": true,
+        "minItems": 32,
+        "maxItems": 32,
+        "position": 1,
+        "description": "SHA-256 of the home, to find it by."
+      },
+      "name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80,
+        "position": 2,
+        "description": "What it is called."
+      },
+      "story": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 1200,
+        "position": 3,
+        "description": "Who needs what is being built, and why it matters."
+      },
+      "ended": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 10,
+        "position": 4,
+        "description": "The day it was over.",
+        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+      }
+    },
+    "required": [
+      "home",
+      "homeHash",
+      "name",
+      "story",
+      "$createdAt",
+      "$updatedAt"
+    ],
+    "additionalProperties": false,
+    "indices": [
+      {
+        "name": "home",
+        "properties": [
+          {
+            "homeHash": "asc"
+          }
+        ]
+      },
+      {
+        "name": "builder",
+        "properties": [
+          {
+            "$ownerId": "asc"
+          }
+        ]
+      }
+    ]
+  },
+  "stand": {
+    "type": "object",
+    "description": "Somebody says: I stand behind this Wave. Deleting it is leaving.",
+    "documentsMutable": false,
+    "canBeDeleted": true,
+    "properties": {
+      "waveId": {
+        "type": "array",
+        "byteArray": true,
+        "minItems": 32,
+        "maxItems": 32,
+        "contentMediaType": "application/x.dash.dpp.identifier",
+        "position": 0,
+        "description": "The Wave it belongs to.",
+        "refersTo": {
+          "type": "deletableDocument",
+          "documentType": "wave"
+        }
+      }
+    },
+    "required": [
+      "waveId",
+      "$createdAt"
+    ],
+    "additionalProperties": false,
+    "indices": [
+      {
+        "name": "once",
+        "properties": [
+          {
+            "waveId": "asc"
+          },
+          {
+            "$ownerId": "asc"
+          }
+        ],
+        "unique": true
+      }
+    ]
+  },
+  "seat": {
+    "type": "object",
+    "description": "The builder gives a seat in the trust base to somebody who said so.",
+    "documentsMutable": false,
+    "canBeDeleted": false,
+    "properties": {
+      "waveId": {
+        "type": "array",
+        "byteArray": true,
+        "minItems": 32,
+        "maxItems": 32,
+        "contentMediaType": "application/x.dash.dpp.identifier",
+        "position": 0,
+        "description": "The Wave it belongs to.",
+        "refersTo": {
+          "type": "deletableDocument",
+          "documentType": "wave",
+          "where": {
+            "$ownerId": "$ownerId"
+          }
+        }
+      },
+      "standId": {
+        "type": "array",
+        "byteArray": true,
+        "minItems": 32,
+        "maxItems": 32,
+        "contentMediaType": "application/x.dash.dpp.identifier",
+        "position": 1,
+        "description": "What they wrote.",
+        "refersTo": {
+          "type": "deletableDocument",
+          "documentType": "stand",
+          "where": {
+            "waveId": "waveId"
+          }
+        }
+      },
+      "guide": {
+        "type": "boolean",
+        "position": 2,
+        "description": "True for the one Wave Guide."
+      }
+    },
+    "required": [
+      "waveId",
+      "standId",
+      "guide",
+      "$createdAt"
+    ],
+    "additionalProperties": false,
+    "indices": [
+      {
+        "name": "stand",
+        "properties": [
+          {
+            "standId": "asc"
+          }
+        ],
+        "unique": true
+      },
+      {
+        "name": "wave",
+        "properties": [
+          {
+            "waveId": "asc"
+          }
+        ]
+      }
+    ]
+  },
+  "unseat": {
+    "type": "object",
+    "description": "The builder takes a seat away, and everybody can see it.",
+    "documentsMutable": false,
+    "canBeDeleted": false,
+    "properties": {
+      "waveId": {
+        "type": "array",
+        "byteArray": true,
+        "minItems": 32,
+        "maxItems": 32,
+        "contentMediaType": "application/x.dash.dpp.identifier",
+        "position": 0,
+        "description": "The Wave it belongs to.",
+        "refersTo": {
+          "type": "deletableDocument",
+          "documentType": "wave",
+          "where": {
+            "$ownerId": "$ownerId"
+          }
+        }
+      },
+      "seatId": {
+        "type": "array",
+        "byteArray": true,
+        "minItems": 32,
+        "maxItems": 32,
+        "contentMediaType": "application/x.dash.dpp.identifier",
+        "position": 1,
+        "description": "Which one.",
+        "refersTo": {
+          "type": "permanentDocument",
+          "documentType": "seat",
+          "where": {
+            "waveId": "waveId"
+          }
+        }
+      }
+    },
+    "required": [
+      "waveId",
+      "seatId",
+      "$createdAt"
+    ],
+    "additionalProperties": false,
+    "indices": [
+      {
+        "name": "seat",
+        "properties": [
+          {
+            "seatId": "asc"
+          }
+        ],
+        "unique": true
+      },
+      {
+        "name": "wave",
+        "properties": [
+          {
+            "waveId": "asc"
+          }
+        ]
+      }
+    ]
+  },
+  "move": {
+    "type": "object",
+    "description": "A move somebody with a seat shares. It cannot be changed, so that whoever signs it knows what they signed.",
+    "documentsMutable": false,
+    "canBeDeleted": false,
+    "properties": {
+      "waveId": {
+        "type": "array",
+        "byteArray": true,
+        "minItems": 32,
+        "maxItems": 32,
+        "contentMediaType": "application/x.dash.dpp.identifier",
+        "position": 0,
+        "description": "The Wave it belongs to.",
+        "refersTo": {
+          "type": "deletableDocument",
+          "documentType": "wave"
+        }
+      },
+      "standId": {
+        "type": "array",
+        "byteArray": true,
+        "minItems": 32,
+        "maxItems": 32,
+        "contentMediaType": "application/x.dash.dpp.identifier",
+        "position": 1,
+        "description": "The stand of whoever writes this.",
+        "refersTo": {
+          "type": "deletableDocument",
+          "documentType": "stand",
+          "where": {
+            "waveId": "waveId",
+            "$ownerId": "$ownerId"
+          }
+        }
+      },
+      "seatId": {
+        "type": "array",
+        "byteArray": true,
+        "minItems": 32,
+        "maxItems": 32,
+        "contentMediaType": "application/x.dash.dpp.identifier",
+        "position": 2,
+        "description": "Their seat.",
+        "refersTo": {
+          "type": "permanentDocument",
+          "documentType": "seat",
+          "where": {
+            "waveId": "waveId",
+            "standId": "standId"
+          }
+        }
+      },
+      "text": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 300,
+        "position": 3,
+        "description": "What will be delivered."
+      },
+      "by": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 10,
+        "position": 4,
+        "description": "The day it will be done.",
+        "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+      },
+      "amount": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 34,
+        "position": 5,
+        "description": "What it will cost.",
+        "pattern": "^(0|[1-9][0-9]{0,14})([.][0-9]{1,18})?$"
+      },
+      "asset": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 12,
+        "position": 6,
+        "description": "In which currency or asset.",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9.]{1,11}$"
+      }
+    },
+    "required": [
+      "waveId",
+      "standId",
+      "seatId",
+      "text",
+      "$createdAt"
+    ],
+    "additionalProperties": false,
+    "indices": [
+      {
+        "name": "wave",
+        "properties": [
+          {
+            "waveId": "asc"
+          }
+        ]
+      }
+    ]
+  },
+  "address": {
+    "type": "object",
+    "description": "Where funding goes. Another address is another document, and the newest one that counts is the one.",
+    "documentsMutable": false,
+    "canBeDeleted": false,
+    "properties": {
+      "waveId": {
+        "type": "array",
+        "byteArray": true,
+        "minItems": 32,
+        "maxItems": 32,
+        "contentMediaType": "application/x.dash.dpp.identifier",
+        "position": 0,
+        "description": "The Wave it belongs to.",
+        "refersTo": {
+          "type": "deletableDocument",
+          "documentType": "wave",
+          "where": {
+            "$ownerId": "$ownerId"
+          }
+        }
+      },
+      "asset": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 12,
+        "position": 1,
+        "description": "DASH, or another one.",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9.]{1,11}$"
+      },
+      "address": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 120,
+        "position": 2,
+        "description": "The address.",
+        "pattern": "^[A-Za-z0-9][A-Za-z0-9:._-]{3,119}$"
+      },
+      "proof": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 88,
+        "position": 3,
+        "description": "Its own key says that it belongs to this Wave (part 5).",
+        "pattern": "^[A-Za-z0-9+/]{86}[AEIMQUYcgkosw048]=$"
+      }
+    },
+    "required": [
+      "waveId",
+      "asset",
+      "address",
+      "$createdAt"
+    ],
+    "additionalProperties": false,
+    "indices": [
+      {
+        "name": "wave",
+        "properties": [
+          {
+            "waveId": "asc"
+          }
+        ]
+      }
+    ]
+  },
+  "yes": {
+    "type": "object",
+    "description": "Somebody with a seat signs a move or an address, once. Deleting it takes it back.",
+    "documentsMutable": false,
+    "canBeDeleted": true,
+    "properties": {
+      "waveId": {
+        "type": "array",
+        "byteArray": true,
+        "minItems": 32,
+        "maxItems": 32,
+        "contentMediaType": "application/x.dash.dpp.identifier",
+        "position": 0,
+        "description": "The Wave it belongs to.",
+        "refersTo": {
+          "type": "deletableDocument",
+          "documentType": "wave"
+        }
+      },
+      "standId": {
+        "type": "array",
+        "byteArray": true,
+        "minItems": 32,
+        "maxItems": 32,
+        "contentMediaType": "application/x.dash.dpp.identifier",
+        "position": 1,
+        "description": "The stand of whoever writes this.",
+        "refersTo": {
+          "type": "deletableDocument",
+          "documentType": "stand",
+          "where": {
+            "waveId": "waveId",
+            "$ownerId": "$ownerId"
+          }
+        }
+      },
+      "seatId": {
+        "type": "array",
+        "byteArray": true,
+        "minItems": 32,
+        "maxItems": 32,
+        "contentMediaType": "application/x.dash.dpp.identifier",
+        "position": 2,
+        "description": "Their seat.",
+        "refersTo": {
+          "type": "permanentDocument",
+          "documentType": "seat",
+          "where": {
+            "waveId": "waveId",
+            "standId": "standId"
+          }
+        }
+      },
+      "to": {
+        "type": "array",
+        "byteArray": true,
+        "minItems": 32,
+        "maxItems": 32,
+        "contentMediaType": "application/x.dash.dpp.identifier",
+        "position": 3,
+        "description": "The move or the address.",
+        "refersTo": {
+          "anyOf": [
+            {
+              "type": "permanentDocument",
+              "documentType": "move",
+              "where": {
+                "waveId": "waveId"
+              }
+            },
+            {
+              "type": "permanentDocument",
+              "documentType": "address",
+              "where": {
+                "waveId": "waveId"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "required": [
+      "waveId",
+      "standId",
+      "seatId",
+      "to",
+      "$createdAt"
+    ],
+    "additionalProperties": false,
+    "indices": [
+      {
+        "name": "once",
+        "properties": [
+          {
+            "to": "asc"
+          },
+          {
+            "$ownerId": "asc"
+          }
+        ],
+        "unique": true
+      }
+    ]
+  },
+  "done": {
+    "type": "object",
+    "description": "A move that is finished.",
+    "documentsMutable": false,
+    "canBeDeleted": true,
+    "properties": {
+      "waveId": {
+        "type": "array",
+        "byteArray": true,
+        "minItems": 32,
+        "maxItems": 32,
+        "contentMediaType": "application/x.dash.dpp.identifier",
+        "position": 0,
+        "description": "The Wave it belongs to.",
+        "refersTo": {
+          "type": "deletableDocument",
+          "documentType": "wave",
+          "where": {
+            "$ownerId": "$ownerId"
+          }
+        }
+      },
+      "moveId": {
+        "type": "array",
+        "byteArray": true,
+        "minItems": 32,
+        "maxItems": 32,
+        "contentMediaType": "application/x.dash.dpp.identifier",
+        "position": 1,
+        "description": "Which one.",
+        "refersTo": {
+          "type": "permanentDocument",
+          "documentType": "move",
+          "where": {
+            "waveId": "waveId"
+          }
+        }
+      },
+      "link": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 300,
+        "position": 2,
+        "description": "A link that shows it.",
+        "pattern": "^https://[!-~]+$"
+      },
+      "tx": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 64,
+        "position": 3,
+        "description": "The hash of a Dash transaction that belongs to it.",
+        "pattern": "^[0-9a-f]{64}$"
+      }
+    },
+    "required": [
+      "waveId",
+      "moveId",
+      "$createdAt"
+    ],
+    "additionalProperties": false,
+    "indices": [
+      {
+        "name": "move",
+        "properties": [
+          {
+            "moveId": "asc"
+          }
+        ],
+        "unique": true
+      },
+      {
+        "name": "wave",
+        "properties": [
+          {
+            "waveId": "asc"
+          }
+        ]
+      }
+    ]
+  }
+}

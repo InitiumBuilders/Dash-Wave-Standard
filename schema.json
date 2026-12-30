@@ -1,0 +1,305 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://www.motus.love/waves/v1/schema.json",
+  "title": "A Dash Wave",
+  "description": "The Dash Wave Standard, version 1 (draft). https://www.motus.love/waves/standard",
+  "type": "object",
+  "required": [
+    "dashwave",
+    "home",
+    "name",
+    "story",
+    "trust_base",
+    "updated"
+  ],
+  "properties": {
+    "dashwave": {
+      "const": 1,
+      "description": "The version of the standard."
+    },
+    "home": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https://",
+      "maxLength": 300,
+      "description": "The https address where people read it. The file lies at the same address with .json added, or at wave.json behind a slash."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "description": "What the Wave is called."
+    },
+    "language": {
+      "type": "string",
+      "maxLength": 35,
+      "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$",
+      "description": "Such as en or pt-BR."
+    },
+    "story": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1200,
+      "description": "Who needs what you’re building, and why it matters. A blank line begins a new paragraph."
+    },
+    "next_move": {
+      "type": "object",
+      "description": "What you do next. It stands here once more than half of the trust base has signed it.",
+      "required": [
+        "text",
+        "signed"
+      ],
+      "properties": {
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "description": "What you will deliver."
+        },
+        "by": {
+          "type": "string",
+          "format": "date",
+          "pattern": "^\\d{4}-\\d\\d-\\d\\d$",
+          "description": "The day it will be done."
+        },
+        "cost": {
+          "type": "object",
+          "description": "What it will cost.",
+          "required": [
+            "amount",
+            "asset"
+          ],
+          "properties": {
+            "amount": {
+              "type": "string",
+              "pattern": "^(0|[1-9]\\d{0,14})(\\.\\d{1,18})?$"
+            },
+            "asset": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9.]{1,11}$",
+              "description": "The short name of a currency or an asset, such as DASH or USD."
+            }
+          }
+        },
+        "signed": {
+          "type": "object",
+          "description": "How many people signed, and how many the trust base had when they did. More than half have to.",
+          "required": [
+            "by",
+            "of"
+          ],
+          "properties": {
+            "by": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000
+            },
+            "of": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000
+            }
+          }
+        },
+        "since": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "Z$",
+          "description": "When it was signed."
+        }
+      }
+    },
+    "trust_base": {
+      "type": "object",
+      "description": "Who stands behind it.",
+      "required": [
+        "people"
+      ],
+      "properties": {
+        "people": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000,
+          "description": "How many people there are."
+        },
+        "named": {
+          "type": "array",
+          "maxItems": 60,
+          "description": "Those who said yes to being named.",
+          "items": {
+            "type": "object",
+            "required": [
+              "name"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 60,
+                "description": "Their name, with their yes."
+              },
+              "guide": {
+                "type": "boolean",
+                "description": "True for the one Wave Guide."
+              },
+              "vouches_for": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 180,
+                "description": "What this person can vouch for."
+              },
+              "link": {
+                "type": "string",
+                "format": "uri",
+                "pattern": "^https://",
+                "maxLength": 300
+              }
+            }
+          }
+        }
+      }
+    },
+    "done": {
+      "type": "array",
+      "maxItems": 60,
+      "description": "Moves that are finished, the newest first.",
+      "items": {
+        "type": "object",
+        "required": [
+          "text",
+          "on"
+        ],
+        "properties": {
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300,
+            "description": "What was done."
+          },
+          "on": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^\\d{4}-\\d\\d-\\d\\d$"
+          },
+          "link": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https://",
+            "maxLength": 300
+          },
+          "tx": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "The hash of a Dash transaction that belongs to it."
+          }
+        }
+      }
+    },
+    "funding": {
+      "type": "array",
+      "maxItems": 5,
+      "description": "Where funding goes.",
+      "items": {
+        "type": "object",
+        "required": [
+          "asset",
+          "address",
+          "signed"
+        ],
+        "properties": {
+          "asset": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9.]{1,11}$",
+            "description": "The short name of a currency or an asset, such as DASH or USD."
+          },
+          "network": {
+            "const": "test",
+            "description": "Only for the test network."
+          },
+          "address": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9:._-]{3,119}$"
+          },
+          "signed": {
+            "type": "object",
+            "description": "How many people signed, and how many the trust base had when they did. More than half have to.",
+            "required": [
+              "by",
+              "of"
+            ],
+            "properties": {
+              "by": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000000
+              },
+              "of": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000000
+              }
+            }
+          },
+          "proof": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9+/]{86}[AEIMQUYcgkosw048]=$",
+            "description": "The signature of the address’s own key."
+          }
+        }
+      }
+    },
+    "proposal": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$",
+      "description": "The hash of its Dash DAO proposal, once it is on the ballot."
+    },
+    "platform": {
+      "type": "string",
+      "pattern": "^[1-9A-HJ-NP-Za-km-z]{43,44}$",
+      "description": "The id of its document on Dash Platform."
+    },
+    "links": {
+      "type": "array",
+      "maxItems": 10,
+      "description": "More to read.",
+      "items": {
+        "type": "object",
+        "required": [
+          "title",
+          "url"
+        ],
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60,
+            "description": "What is there."
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "pattern": "^https://",
+            "maxLength": 300
+          }
+        }
+      }
+    },
+    "began": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^\\d{4}-\\d\\d-\\d\\d$"
+    },
+    "ended": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^\\d{4}-\\d\\d-\\d\\d$",
+      "description": "The day it was over."
+    },
+    "updated": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$",
+      "description": "When this file last changed."
+    }
+  }
+}

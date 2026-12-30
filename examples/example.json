@@ -1,0 +1,60 @@
+{
+  "$schema": "https://www.motus.love/waves/v1/schema.json",
+  "dashwave": 1,
+  "home": "https://www.motus.love/waves/example",
+  "name": "Sunday Table",
+  "language": "en",
+  "story": "This is an example, and nobody in it is real.\n\nA long table where new builders meet every Sunday. Nobody eats alone, and everybody brings one idea.",
+  "next_move": {
+    "text": "Rent the hall on Maple Street for March.",
+    "by": "2027-02-20",
+    "cost": {
+      "amount": "12",
+      "asset": "DASH"
+    },
+    "signed": {
+      "by": 2,
+      "of": 3
+    },
+    "since": "2026-12-30T01:12:00Z"
+  },
+  "trust_base": {
+    "people": 3,
+    "named": [
+      {
+        "name": "Robin of the Bakery",
+        "guide": true,
+        "vouches_for": "I have cooked with them for two years."
+      },
+      {
+        "name": "Alex Rivera"
+      }
+    ]
+  },
+  "done": [
+    {
+      "text": "Cook for twenty people.",
+      "on": "2026-12-20"
+    }
+  ],
+  "funding": [
+    {
+      "asset": "DASH",
+      "network": "test",
+      "address": "yi4VjKSnm7B9tjcJK2NhuJzErqrmYiL8op",
+      "signed": {
+        "by": 2,
+        "of": 3
+      },
+      "proof": "IK5ETBt06wIU6zOf9Lck00qKkG/rAQg61KWxIG7UBMpMPFYmH84U9QCi7vFcR5CovwC3WgTGPL6SVaxxng2sP2A="
+    }
+  ],
+  "links": [
+    {
+      "title": "The Dash Wave Standard",
+      "url": "https://www.motus.love/waves/standard"
+    }
+  ],
+  "began": "2026-12-01",
+  "updated": "2026-12-30T07:00:00Z"
+}
