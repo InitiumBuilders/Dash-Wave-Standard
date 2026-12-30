@@ -59,8 +59,8 @@ const publicOnly = (find) => (host, options, done) =>
     return options.all ? done(null, found) : done(null, found[0].address, found[0].family)
   })
 
-/* `find` stands in for the DNS in tests, `more` for options of https.request. */
-export const makeGet = ({ find = lookup, more = {} } = {}) => (url) =>
+/* In tests `find` stands in for the DNS and `send` for https.request. `wait` is in milliseconds. */
+export const makeGet = ({ find = lookup, send = request, wait = 10000 } = {}) => (url) =>
   new Promise((resolve) => {
     const nothing = () => resolve({ status: 0 })
     let target
@@ -71,14 +71,14 @@ export const makeGet = ({ find = lookup, more = {} } = {}) => (url) =>
     }
     // A bare number needs no DNS, so nobody would look at it. No home is written that way.
     if (target.protocol !== 'https:' || isIP(target.hostname.replace(/^\[|\]$/g, ''))) return nothing()
-    const ask = request(target, {
-      ...more,
+    const ask = send(target, {
       agent: false,
       lookup: publicOnly(find),
-      signal: AbortSignal.timeout(10000),
+      signal: AbortSignal.timeout(wait),
       headers: { accept: 'application/json', 'accept-encoding': 'identity', 'user-agent': 'dash-wave-reader' },
     })
     ask.on('error', nothing)
+    ask.on('close', nothing) // the last thing that happens, so nobody can keep a reader waiting without an answer
     ask.on('response', (answer) => {
       const { statusCode: status, headers } = answer
       const stop = (result) => {
