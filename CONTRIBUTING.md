@@ -12,12 +12,16 @@ Other people build from `STANDARD.md` alone. So the text comes first, and the co
 
 **A mistake in the code.** A pull request with a test file that shows it.
 
+A test file goes into `vectors.json` with a `name` and a `file`. `npm run vectors` then writes down what the reader makes of it. Look at that before you send it: the text decides what is right, and the reader can be wrong.
+
 Before you send it:
 
 ```sh
 npm install
 npm run build
 npm test
+npm run fuzz
+npm run sabotage
 ```
 
 `npm run sign -- https://example.org/your-page` makes a proof for a test file with a key that everybody has.

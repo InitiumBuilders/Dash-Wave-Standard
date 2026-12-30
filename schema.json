@@ -9,8 +9,7 @@
     "home",
     "name",
     "story",
-    "trust_base",
-    "updated"
+    "trust_base"
   ],
   "properties": {
     "dashwave": {
@@ -20,15 +19,20 @@
     "home": {
       "type": "string",
       "format": "uri",
-      "pattern": "^https://",
       "maxLength": 300,
-      "description": "The https address where people read it. The file lies at the same address with .json added, or at wave.json behind a slash."
+      "pattern": "^https://([a-z0-9]([a-z0-9-]*[a-z0-9])?\\.)+[a-z]([a-z0-9-]*[a-z0-9])?(:[1-9][0-9]{0,4})?/([A-Za-z0-9._~!$&'()*+,;=:@%-]+/)*([A-Za-z0-9._~!$&'()*+,;=:@%-]+)?$",
+      "not": {
+        "type": "string",
+        "pattern": "\\.json$|/\\.\\.?(/|$)|^https://[^/]+/waves$|/wave$|^https://[^/]+:443/|%(2[EeFf]|5[Cc])|%([^0-9A-Fa-f]|.[^0-9A-Fa-f]|.?$)"
+      },
+      "description": "The https address where people read it. The home of a whole site ends with a slash. The file is at the same address with .json added, or it is wave.json behind the slash."
     },
     "name": {
       "type": "string",
       "minLength": 1,
       "maxLength": 80,
-      "description": "What the Wave is called."
+      "description": "What the Wave is called.",
+      "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f\\u200b\\u2028-\\u202e\\u2066-\\u2069\\ufeff]*$"
     },
     "language": {
       "type": "string",
@@ -40,7 +44,8 @@
       "type": "string",
       "minLength": 1,
       "maxLength": 1200,
-      "description": "Who needs what you’re building, and why it matters. A blank line begins a new paragraph."
+      "description": "Who needs what you’re building, and why it matters. Two line breaks begin a new paragraph.",
+      "pattern": "^[^\\u0000-\\u0009\\u000b\\u000c\\u000e-\\u001f\\u007f-\\u009f\\u200b\\u2028-\\u202e\\u2066-\\u2069\\ufeff]*$"
     },
     "next_move": {
       "type": "object",
@@ -120,7 +125,7 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 1000000,
-          "description": "How many people there are."
+          "description": "How many people stand behind it, you included."
         },
         "named": {
           "type": "array",
@@ -151,7 +156,7 @@
               "link": {
                 "type": "string",
                 "format": "uri",
-                "pattern": "^https://",
+                "pattern": "^https://[!#-;=?-\\[\\]_a-z~]+$",
                 "maxLength": 300
               }
             }
@@ -184,13 +189,13 @@
           "link": {
             "type": "string",
             "format": "uri",
-            "pattern": "^https://",
+            "pattern": "^https://[!#-;=?-\\[\\]_a-z~]+$",
             "maxLength": 300
           },
           "tx": {
             "type": "string",
             "pattern": "^[0-9a-f]{64}$",
-            "description": "The hash of a Dash transaction that belongs to it."
+            "description": "The hash of a Dash transaction."
           }
         }
       }
@@ -213,8 +218,9 @@
             "description": "The short name of a currency or an asset, such as DASH or USD."
           },
           "network": {
-            "const": "test",
-            "description": "Only for the test network."
+            "type": "string",
+            "maxLength": 40,
+            "description": "For DASH: \"test\", and only for the test network. For another coin: the network the address is on."
           },
           "address": {
             "type": "string",
@@ -255,7 +261,7 @@
     },
     "platform": {
       "type": "string",
-      "pattern": "^[1-9A-HJ-NP-Za-km-z]{43,44}$",
+      "pattern": "^[1-9A-HJ-NP-Za-km-z]{32,44}$",
       "description": "The id of its document on Dash Platform."
     },
     "links": {
@@ -278,7 +284,7 @@
           "url": {
             "type": "string",
             "format": "uri",
-            "pattern": "^https://",
+            "pattern": "^https://[!#-;=?-\\[\\]_a-z~]+$",
             "maxLength": 300
           }
         }
@@ -293,12 +299,12 @@
       "type": "string",
       "format": "date",
       "pattern": "^\\d{4}-\\d\\d-\\d\\d$",
-      "description": "The day it was over."
+      "description": "The day it was over. Only for a Wave that is over."
     },
     "updated": {
       "type": "string",
       "format": "date-time",
-      "pattern": "Z$",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](\\.[0-9]{1,3})?Z$",
       "description": "When this file last changed."
     }
   }

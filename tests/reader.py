@@ -1,11 +1,11 @@
 """A second reader for the Dash Wave Standard, so that the first one can't agree with itself.
 
-An AI agent wrote it from STANDARD.md alone and had seen no other reader. One thing has changed since: how numbers are read,
-when the text began to say it. Whoever changes a rule changes the text first, and then both readers.
+An AI agent wrote it from the first draft of STANDARD.md alone and had seen no other reader. Since then it changes with the text:
+whoever changes a rule changes the text first, and then both readers.
 
     python3 tests/reader.py given.json answers.json
 
-Given {"files": [{"n", "file" or "text"}], "reads": [{"n", "asked", "web"}]}, it writes what it makes of each. The tests
+Given {"files": [{"n", "file" or "text"}], "reads": [{"n", "asked", "web"}], "lists": the same}, it writes what it makes of each. The tests
 (standard.test.mjs) run it. It needs nothing but Python's standard library.
 """
 import base64, datetime, hashlib, json, re, sys, unicodedata
@@ -134,9 +134,11 @@ def is_proven(entry, home):
 HOST = r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?"
 PORT = r"(?::([1-9][0-9]{0,4}))?"
 HOME = re.compile(rf"https://{HOST}{PORT}(/[A-Za-z0-9._~!$&'()*+,;=:@%/-]*)")
-LINK = re.compile(rf"https://(?i:{HOST}){PORT}(?:[/?#][!-~]*)?")
+LINK = re.compile(rf"https://(?i:{HOST}){PORT}(?:[/?#][!#-;=?-\[\]_a-z~]*)?", re.ASCII)
+PERCENT = re.compile(r"%(?![0-9A-Fa-f]{2})|%(?:2[EeFf]|5[Cc])")
 FORBIDDEN = re.compile("[\0-\x1f\x7f-\x9f\ud800-\udfff\u200b\u2028-\u202e\u2066-\u2069\ufeff]")
 BLANK = "\u115f\u1160\u2800\u3164\uffa0"
+CUT = re.compile("[\U000e0000-\U000e01ef]")
 
 def matching(pattern, longest=10**6):
     rule = re.compile(pattern)
@@ -144,22 +146,25 @@ def matching(pattern, longest=10**6):
 
 def address_of(pattern, v):
     m = pattern.fullmatch(v) if isinstance(v, str) and len(v) <= 300 else None
-    return m if m and int(m[1] or 1) <= 65535 else None
+    return m if m and int(m[1] or 1) <= 65535 and m[1] != "443" else None
 
 def link(v):
     return v if address_of(LINK, v) else None
 
 def home(v):
     m = address_of(HOME, v)
-    if not m or v.endswith(".json") or m[2] == "/waves":
+    if not m or v.endswith(".json") or m[2] == "/waves" or PERCENT.search(m[2]):
         return None
     *parts, last = m[2][1:].split("/")
-    return None if last in (".", "..") or any(p in ("", ".", "..") for p in parts) else v
+    return None if last in (".", "..", "wave") or any(p in ("", ".", "..") for p in parts) else v
 
 def text(longest, lines=False):
     def rule(v):
+        if isinstance(v, str) and lines:
+            v = v.replace("\r\n", "\n")
         if not isinstance(v, str) or FORBIDDEN.search(v.replace("\n", "") if lines else v):
             return None
+        v = CUT.sub("", v)
         first, last = 0, len(v)
         space = lambda c: c == "\n" or unicodedata.category(c) == "Zs"
         while first < last and space(v[first]):
@@ -167,7 +172,7 @@ def text(longest, lines=False):
         while first < last and space(v[last - 1]):
             last -= 1
         v = v[first:last]
-        seen = any(unicodedata.category(c)[0] in "LNPS" and c not in BLANK for c in v)
+        seen = any((unicodedata.category(c)[0] in "LNPS" or unicodedata.category(c) == "Cn") and c not in BLANK for c in v)
         return v if seen and len(v) <= longest else None
     return rule
 
@@ -228,8 +233,9 @@ SIGNED = obj({"by": whole, "of": whole}, after=lambda v: v if v["of"] < 2 * v["b
 
 def funded(v):
     if v["asset"] != "DASH":
-        v.pop("network", None), v.pop("proof", None)
-        return v if OTHER_ADDRESS(v["address"]) else None
+        network = text(40)(v.pop("network", None))
+        v.pop("proof", None)
+        return {**v, "network": network} if network and OTHER_ADDRESS(v["address"]) else v if OTHER_ADDRESS(v["address"]) else None
     if v.get("network") != "test":
         v.pop("network", None)
     if "proof" in v and proof(v["proof"]) is None:
@@ -251,14 +257,14 @@ PERSON = obj({"name": text(60)},
              {"guide": lambda v: True if v is True else None, "vouches_for": text(180), "link": link})
 WAVE = obj(
     {"dashwave": lambda v: 1 if whole(v) == 1 else None, "home": home, "name": text(80),
-     "story": text(1200, True), "updated": time,
+     "story": text(1200, True),
      "trust_base": obj({"people": whole}, {"named": items(PERSON, 60)}, trust)},
     {"next_move": obj({"text": text(300), "signed": SIGNED},
                       {"by": day, "cost": obj({"amount": AMOUNT, "asset": asset}), "since": time}),
      "done": items(obj({"text": text(300), "on": day}, {"link": link, "tx": HASH}), 60),
      "funding": items(obj({"asset": asset, "address": anything, "signed": SIGNED},
                           {"network": anything, "proof": anything}, funded), 5),
-     "proposal": HASH, "language": LANGUAGE, "began": day, "ended": day,
+     "proposal": HASH, "language": LANGUAGE, "began": day, "ended": day, "updated": time,
      "platform": lambda v: v if len(base58(v) or b"") == 32 else None,
      "links": items(obj({"title": text(60), "url": link}), 10)})
 
@@ -269,9 +275,9 @@ TOKEN = re.compile(r'"(?:[^"\\]|\\.)*"|[\[\]{}]|-?[0-9][0-9.eE+-]*', re.S)
 def no_constant(v):
     raise ValueError(v)
 
-def read_file(body):
-    """The Wave in the text of a file, or None."""
-    if len(body.encode("utf-8", "surrogatepass")) > 65536:
+def read_json(body, most):
+    """What stands in the text of a file, or None."""
+    if len(body.encode("utf-8", "surrogatepass")) > most:
         return None
     depth = 0
     for token in TOKEN.findall(body):
@@ -284,9 +290,12 @@ def read_file(body):
         elif token[0] != '"' and len(token) > 32:
             return None
     try:
-        return WAVE(json.loads(body, parse_constant=no_constant))
+        return json.loads(body, parse_constant=no_constant)
     except ValueError:
         return None
+
+def read_file(body):
+    return WAVE(read_json(body, 65536))
 
 def read_home(asked, web):
     """The Wave that lives where the asked address leads to, or None."""
@@ -301,10 +310,20 @@ def read_home(asked, web):
             return None
     return wave
 
+def read_list(asked, web):
+    """The homes in the list of a site, or None if it has no such list."""
+    site = re.match(r"https://[^/?#]+", asked)
+    answer = web.get(site[0] + "/waves.json", {}) if site and home(site[0] + "/") else {}
+    given = read_json(answer.get("body", ""), 524288) if answer.get("status") == 200 else None
+    if not isinstance(given, dict) or whole(given.get("dashwave")) != 1 or not isinstance(given.get("waves"), list):
+        return None
+    homes = [h for h in given["waves"][:1000] if home(h) and h.startswith(site[0] + "/")]
+    return list(dict.fromkeys(homes))
+
 def main(source, target):
     with open(source, encoding="utf-8") as f:
         given = json.load(f)
-    files, reads = [], []
+    files, reads, lists = [], [], []
     for one in given["files"]:
         body = one["text"] if "text" in one else json.dumps(one["file"], ensure_ascii=False)
         wave = read_file(body)
@@ -313,8 +332,10 @@ def main(source, target):
     for one in given["reads"]:
         wave = read_home(one["asked"], one["web"])
         reads.append({"n": one["n"], "wave_at": wave and wave["home"], "wave": wave})
+    for one in given.get("lists", []):
+        lists.append({"n": one["n"], "homes": read_list(one["asked"], one["web"])})
     with open(target, "w", encoding="utf-8") as f:
-        json.dump({"files": files, "reads": reads}, f, indent=1)
+        json.dump({"files": files, "reads": reads, "lists": lists}, f, indent=1)
 
 if __name__ == "__main__":
     main(*sys.argv[1:3])

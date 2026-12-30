@@ -4,11 +4,11 @@
 
 Who needs what you're building? What do you do next? Who can vouch for you? A Dash Wave answers these in one small file on a site of your own. Any other site can read it, check it and show it.
 
-[Read the standard](STANDARD.md) · [Write a Wave or check one](https://www.motus.love/waves/standard) · Version 1 is a draft
+[Read the standard](STANDARD.md) · [Write a Wave or check one](https://www.motus.love/waves/standard) · Version 1 is a draft, and this is the second one
 
 ## A Wave
 
-The Wave of the page `https://example.org/table` lies at `https://example.org/table.json`:
+The Wave of the page `https://example.org/table` is the file `https://example.org/table.json`:
 
 ```json
 {
@@ -22,8 +22,7 @@ The Wave of the page `https://example.org/table` lies at `https://example.org/ta
     "cost": { "amount": "12", "asset": "DASH" },
     "signed": { "by": 2, "of": 3 }
   },
-  "trust_base": { "people": 3, "named": [{ "name": "Alex Rivera" }] },
-  "updated": "2026-12-30T01:12:00Z"
+  "trust_base": { "people": 3, "named": [{ "name": "Alex Rivera" }] }
 }
 ```
 
@@ -35,6 +34,25 @@ The Wave of the page `https://example.org/table` lies at `https://example.org/ta
 No Wave promises funding or returns.
 
 There is a living example at `https://www.motus.love/waves/example`. Nobody in it is real, and its address is on the test network.
+
+## Write one
+
+[motus.love/waves/standard](https://www.motus.love/waves/standard) asks you the questions and makes the file. Or copy the one above and change it:
+
+1. It needs `dashwave`, `home`, `name`, `story`, and `trust_base` with `people`. You are one of the people. Leave out the rest until you have it.
+2. `home` is the address of your page, and the file goes to the same address with `.json` added. The home of a whole site ends with a slash, as in `https://example.org/`, and its file is `wave.json`.
+3. In the story, write a line break as `\n`. Don't press Enter.
+4. Your site has to send the file with `Content-Type: application/json` and `Access-Control-Allow-Origin: *`. GitHub Pages does both by itself.
+5. Check it, before and after you put it up:
+
+```sh
+npm run check -- table.json
+npm run check -- https://example.org/table
+```
+
+## Let your AI agent write one
+
+[`skills/dash-wave`](skills/dash-wave) is an [Agent Skill](https://agentskills.io). Copy the folder to where your agent keeps its skills, and say: *Write me a Dash Wave.* The agent asks you the questions, writes the file and checks it. It asks before it names anybody, and it never makes up a signature or an address.
 
 ## Read one
 
@@ -68,25 +86,29 @@ const result = await readWave('https://www.motus.love/waves/example', { get: get
 
 ## Write a reader of your own
 
-[`STANDARD.md`](STANDARD.md) is enough to build from. [`vectors.json`](vectors.json) holds more than a hundred files and a few small webs, with what a reader has to make of each. [`tests/reader.py`](tests/reader.py) is a second reader: an AI agent wrote it in Python and had seen nothing but the text.
+[`STANDARD.md`](STANDARD.md) is enough to build from. [`vectors.json`](vectors.json) has almost four hundred files and a few small webs, and it says what a reader has to make of each. They stand at the edge of every rule: exactly 300 characters and one more, a line break hidden behind a date, a home that hides two dots. [`tests/reader.py`](tests/reader.py) is a second reader: an AI agent wrote it in Python and had seen nothing but the text.
+
+## How it is tested
+
+```sh
+npm install
+npm test            # both readers, every test file, the text, the schema, the contract
+npm run fuzz        # ten thousand broken files, and both readers have to agree about each
+npm run sabotage    # hundreds of readers broken on purpose, and the tests have to notice
+```
+
+You need Node 22 or later, and Python 3 for the second reader. In the first draft alone the two readers agreed about 400,000 broken files. Then an AI agent was asked to cheat, twice, by thinking and not by chance. It found 38 ways in or around. The text says which of them are closed and which ones no file can close.
 
 ## What is here
 
 | | |
 | --- | --- |
 | [`STANDARD.md`](STANDARD.md) | The standard. Everything else follows from it. |
-| [`src/`](src) | The reader, the check of a proof, the `get` for servers and the card. |
-| [`dist/`](dist) | The reader and the card, each in one file. |
+| [`src/`](src), [`dist/`](dist) | The reader, the card and the `get` for servers. In `dist/` the first two are one file each. |
+| [`skills/`](skills) | The skill for AI agents, with the checker in it. |
 | [`vectors.json`](vectors.json) | Test files for every reader, in any language. |
 | [`schema.json`](schema.json) | The fields as a JSON Schema, so that an editor can help. |
 | [`contract.json`](contract.json) | The same standard as a data contract for Dash Platform. |
-
-```sh
-npm install
-npm test
-```
-
-You need Node 22 or later. The second reader is tested too if there is a Python 3.
 
 ## On Dash Platform
 

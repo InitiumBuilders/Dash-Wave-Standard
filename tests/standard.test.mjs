@@ -12,43 +12,21 @@ import * as source from '../src/dashwave.js'
 import { messageHash } from '../src/proof.js'
 import { build } from '../scripts/build.mjs'
 import { sign } from '../scripts/sign.mjs'
+import { checks } from './checks.mjs'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const read = (file) => fs.readFileSync(path.join(root, file), 'utf8').replace(/\r\n/g, '\n')
-const { files, reads, signing, key_words } = JSON.parse(read('vectors.json'))
+const { files, reads, lists, signing, key_words } = JSON.parse(read('vectors.json'))
 const schema = JSON.parse(read('schema.json'))
 const contract = JSON.parse(read('contract.json'))
 const standard = read('STANDARD.md')
 const { LIMITS } = source
 
-/* What stands in a `web` of the test files, given back the way a `get` gives it back. */
-const getFrom = (web) => async (url) => {
-  const answer = web[url] || { status: 404 }
-  return answer.status === 200 ? answer : { status: answer.status, moved: !!answer.location }
-}
-
 for (const [name, reader] of [
   ['src/dashwave.js', source],
   ['dist/dashwave.js', await import('../dist/dashwave.js')],
-]) {
-  test(name + ' makes of every test file what it should', async () => {
-    for (const file of files) {
-      const { ok, wave } = reader.checkWave(file.text ?? file.file)
-      assert.equal(ok, file.is_wave, file.name)
-      assert.deepEqual(wave, file.wave ?? null, file.name)
-      const proven = await Promise.all((wave?.funding ?? []).map((entry) => reader.isProven(wave.home, entry)))
-      assert.deepEqual(proven, file.proven ?? [], file.name)
-    }
-  })
-
-  test(name + ' finds a Wave where it lives, and nowhere else', async () => {
-    for (const { name, asked, web, wave_at, wave } of reads) {
-      const result = await reader.readWave(asked, { get: getFrom(web) })
-      assert.equal(result.ok ? result.home : null, wave_at, name)
-      assert.deepEqual(result.wave, wave ?? null, name)
-    }
-  })
-}
+])
+  for (const [what, check] of Object.entries(checks)) test(`${name} ${what}`, () => check(reader))
 
 test('a second reader, written in Python from the text alone, comes to the same result', (t) => {
   const python = ['python3', 'python'].find((name) => spawnSync(name, ['--version']).status === 0)
@@ -60,6 +38,7 @@ test('a second reader, written in Python from the text alone, comes to the same 
     const input = {
       files: files.map((f, n) => ({ n, ...(f.text === undefined ? { file: f.file } : { text: f.text }) })),
       reads: reads.map(({ asked, web }, n) => ({ n, asked, web })),
+      lists: lists.map(({ asked, web }, n) => ({ n, asked, web })),
     }
     fs.writeFileSync(given, JSON.stringify(input))
     const run = spawnSync(python, [path.join(root, 'tests/reader.py'), given, answers], { encoding: 'utf8' })
@@ -74,6 +53,7 @@ test('a second reader, written in Python from the text alone, comes to the same 
       assert.equal(got.reads[i].wave_at, one.wave_at, one.name)
       assert.deepEqual(got.reads[i].wave, one.wave ?? null, one.name)
     })
+    lists.forEach((one, i) => assert.deepEqual(got.lists[i].homes, one.homes, one.name))
   } finally {
     fs.rmSync(folder, { recursive: true })
   }
@@ -127,7 +107,8 @@ test('every number in the text is the one the reader keeps', () => {
     [`from 1 to ${n(LIMITS.people)}`, 1],
     [`at most ${n(LIMITS.file)} bytes`, 1],
     [`at most ${n(LIMITS.list)} bytes`, 1],
-    [`after ${n(LIMITS.waves)} homes`, 1],
+    [`the first ${n(LIMITS.waves)} entries`, 1],
+    [`one line, at most ${LIMITS.network} characters`, 1],
     [`at most ${LIMITS.deep} deep`, 1],
     [`at most ${LIMITS.digits} characters long`, 1],
   ])

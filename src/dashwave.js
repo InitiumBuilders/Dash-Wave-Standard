@@ -7,11 +7,12 @@
 
      checkWave(file)         is it a Wave? What comes back has nothing in it that breaks a rule
      readWave(address)       fetches one from its home, and goes from a copy to where it lives
+     readList(address)       the homes of all Waves of a site
      isProven(home, entry)   does the key of a Dash address say that it belongs to this Wave?
      writeWave(wave)         a Wave as a file
      tidy(typed)             what somebody typed, as the address of a page
 
-   There are two kinds of mistakes. Without its name, story, trust base, home and time a file is no Wave, and `ok` is
+   There are two kinds of mistakes. Without its home, name, story and trust base a file is no Wave, and `ok` is
    false. Anything else that breaks a rule is left out and told in `faults`, and the rest still stands. */
 import { sha256 } from '@noble/hashes/sha2'
 import { VERSION, LIMITS, fileOf, sentence } from './values.js'
@@ -24,7 +25,7 @@ const HASH = /^[0-9a-f]{64}$/
 const LANGUAGE = /^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/
 const PROOF = /^[A-Za-z0-9+/]{86}[AEIMQUYcgkosw048]=$/ // 65 bytes, and the two bits left over are zero
 const OTHER_ADDRESS = /^[A-Za-z0-9][A-Za-z0-9:._-]{3,119}$/
-const DOCUMENT = /^[1-9A-HJ-NP-Za-km-z]{43,44}$/
+const DOCUMENT = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/ // 32 bytes, and each zero at the beginning is one letter
 
 // --- a Dash address -----------------------------------------------------------------------------------
 
@@ -143,12 +144,32 @@ function isTame(s) {
   return true
 }
 
-const isTooDeep = (x, deep = 1) =>
-  !!x && typeof x === 'object' && (deep > LIMITS.deep || Object.values(x).some((y) => isTooDeep(y, deep + 1)))
+/* What stood in a file: { given }, or { no: what is wrong with it }. */
+function open(s, most) {
+  if (new TextEncoder().encode(s).length > most) return { no: 'too-big' }
+  if (!isTame(s)) return { no: 'too-deep' }
+  try {
+    return { given: JSON.parse(s) }
+  } catch {
+    return { no: 'not-json' }
+  }
+}
+
+/* Too deep, or more in it than any file can have: an object of a program can hold itself. */
+function isTooMuch(x, deep = 1, left = { n: LIMITS.file }) {
+  if (!x || typeof x !== 'object') return false
+  if (deep > LIMITS.deep) return true
+  return Object.values(x).some((y) => --left.n < 0 || isTooMuch(y, deep + 1, left))
+}
 
 /* `file` is what stood in it, as text or as an object. Back comes { ok, wave, faults }: `faults` says where something
    is wrong (`at`), which kind of mistake it is (`code`), and what to tell a person (`say`). */
 export function checkWave(file) {
+  if (typeof file !== 'string') {
+    // As a file it would have no getters and nothing twice, so that is how it is looked at.
+    if (!isTooMuch(file)) return checkWave(JSON.stringify(file) ?? '')
+    return { ok: false, wave: null, faults: [{ at: '', code: 'too-deep', say: SAYS['too-deep'] }] }
+  }
   const faults = []
   const fault = (at, code) => {
     faults.push({ at, code, say: SAYS[code] })
@@ -159,16 +180,8 @@ export function checkWave(file) {
     return { ok: false, wave: null, faults }
   }
 
-  let given = file
-  if (typeof file === 'string') {
-    if (new TextEncoder().encode(file).length > LIMITS.file) return none('', 'too-big')
-    if (!isTame(file)) return none('', 'too-deep')
-    try {
-      given = JSON.parse(file)
-    } catch {
-      return none('', 'not-json')
-    }
-  } else if (isTooDeep(file)) return none('', 'too-deep')
+  const { given, no } = open(file, LIMITS.file)
+  if (no) return none('', no)
   if (!isObject(given) || !Number.isInteger(given.dashwave) || given.dashwave < 1) return none('dashwave', 'not-a-wave')
   if (given.dashwave > VERSION) return none('dashwave', 'newer')
 
@@ -260,7 +273,8 @@ export function checkWave(file) {
     const signed = { by: o.signed.by, of: o.signed.of }
     if (asset !== 'DASH') {
       const address = must(value(o, 'address', at + '.address', isOtherAddress, 'not-an-address'), at + '.address')
-      return address === undefined ? undefined : { asset, address, signed }
+      const network = words(o, 'network', at + '.network', LIMITS.network)
+      return address === undefined ? undefined : clean({ asset, network, address, signed })
     }
     const dash = dashAddress(o.address)
     if (!dash) return fault(at + '.address', has(o, 'address') ? 'not-an-address' : 'missing')
@@ -291,9 +305,9 @@ export function checkWave(file) {
     platform: value(given, 'platform', 'platform', isDocument, 'not-a-document'),
     began: value(given, 'began', 'began', isDay, 'not-a-day'),
     ended: value(given, 'ended', 'ended', isDay, 'not-a-day'),
-    updated: must(value(given, 'updated', 'updated', isTime, 'not-a-time'), 'updated'),
+    updated: value(given, 'updated', 'updated', isTime, 'not-a-time'),
   })
-  const ok = ['home', 'name', 'story', 'trust_base', 'updated'].every((key) => wave[key] !== undefined)
+  const ok = ['home', 'name', 'story', 'trust_base'].every((key) => wave[key] !== undefined)
   return { ok, wave: ok ? wave : null, faults }
 }
 
@@ -310,11 +324,12 @@ export async function isProven(home, entry) {
 
 // --- read one, from where it lives --------------------------------------------------------------------
 
-/* A file from somebody else's site, for browsers: from that very address, sent as JSON, never more of it than a Wave
-   can have, and ten seconds at most. Where the address leads on to another one nothing is followed (`moved` says so):
+/* A file from somebody else's site, for browsers: from that very address, sent as JSON, never more of it than it may
+   have, and ten seconds at most. Where the address leads on to another one nothing is followed (`moved` says so):
    with an open redirect on somebody's site a stranger could have a Wave live there.
-   A server brings a `get` of its own that opens only public addresses: get-public.js. */
-async function getInBrowser(url) {
+   A server brings a `get` of its own that opens only public addresses: get-public.js. Every `get` gives back
+   { status, body }, with a body only for status 200, or { status, moved: true } where it leads on. */
+async function getInBrowser(url, most = LIMITS.file) {
   const stop = new AbortController()
   const timer = setTimeout(() => stop.abort(), 10000)
   try {
@@ -332,13 +347,13 @@ async function getInBrowser(url) {
     const reader = answer.body.getReader()
     const parts = []
     let size = 0
-    while (size <= LIMITS.file) {
+    while (size <= most) {
       const { done, value } = await reader.read()
       if (done) break
       parts.push(value)
       size += value.length
     }
-    const tooLarge = size > LIMITS.file
+    const tooLarge = size > most
     if (tooLarge) stop.abort()
     const all = new Uint8Array(size)
     let at = 0
@@ -365,12 +380,13 @@ async function getInBrowser(url) {
      broken      something stands there, and it isn't a Wave
      nothing     nothing could be read: it is gone, there is no signal, or its site lets no other site read it
 
-   `proven` has one true or false for each entry of the Wave's `funding`. `proposal` isn't looked up here. */
-export async function readWave(address, { get = getInBrowser } = {}) {
+   `proven` has one true or false for each entry of the Wave's `funding`. `proposal` isn't looked up here.
+   With `stay` nobody is led to another home. That is for homes out of a list (part 8). */
+export async function readWave(address, { get = getInBrowser, stay = false } = {}) {
   const look = async (home) => {
     try {
       const file = await get(fileOf(home))
-      if (file && typeof file.body === 'string') return checkWave(file.body)
+      if (file && file.status === 200 && typeof file.body === 'string') return checkWave(file.body)
       return { status: (file && file.status) || 0, moved: !!(file && file.moved) }
     } catch {
       return { status: 0 }
@@ -405,9 +421,24 @@ export async function readWave(address, { get = getInBrowser } = {}) {
   if (!first.ok) return none('broken', address, first)
   if (first.wave.home === address) return found('home', address, first.wave, first.faults)
   const home = first.wave.home
+  if (stay) return none('copy', home)
   const second = await look(home)
   if (second.ok && second.wave.home === home) return found('elsewhere', home, second.wave, second.faults)
   return none('copy', home, second)
+}
+
+/* The homes of all Waves of a site (part 8): `address` is the site, or any page of it. Back comes { ok, homes, status }.
+   Read each of them with readWave(home, { stay: true }). */
+export async function readList(address, { get = getInBrowser } = {}) {
+  const [site] = /^https:\/\/[^/?#]+/.exec(address) || ['']
+  if (!isHome(site + '/')) return { ok: false, homes: [], status: 0 }
+  const file = await Promise.resolve(get(site + '/waves.json', LIMITS.list)).catch(() => null)
+  const status = (file && file.status) || 0
+  if (status !== 200 || typeof file.body !== 'string') return { ok: false, homes: [], status }
+  const { given } = open(file.body, LIMITS.list)
+  if (!isObject(given) || given.dashwave !== VERSION || !Array.isArray(given.waves)) return { ok: false, homes: [], status }
+  const homes = given.waves.slice(0, LIMITS.waves).filter((home) => isHome(home) && home.startsWith(site + '/'))
+  return { ok: true, homes: [...new Set(homes)], status }
 }
 
 /* What somebody typed, as the address of a page. An empty string if it can't be one. */
@@ -435,7 +466,10 @@ const FIELDS =
     .split(' ')
 
 export function writeWave(wave) {
-  const file = { $schema: SCHEMA }
-  for (const key of FIELDS) if (wave[key] !== undefined) file[key] = wave[key]
-  return JSON.stringify(file, null, 2) + '\n'
+  const fields = FIELDS.filter((key) => wave[key] !== undefined).map((key) => [key, wave[key]])
+  const file = Object.fromEntries([['$schema', SCHEMA], ...fields])
+  // A very large one is written without white space, so that it stays a Wave.
+  for (const s of [JSON.stringify(file, null, 2) + '\n', JSON.stringify(Object.fromEntries(fields))])
+    if (new TextEncoder().encode(s).length <= LIMITS.file) return s
+  throw new RangeError(SAYS['too-big'])
 }

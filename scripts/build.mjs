@@ -1,4 +1,5 @@
-/* Makes dist/: the reader and the card, each in one file, for pages that install nothing.
+/* Makes dist/: the reader and the card, each in one file, for pages that install nothing. The reader also goes into the
+   skill for AI agents.
 
      npm run build                     makes them
      node scripts/build.mjs --check    says whether they are current */
@@ -25,11 +26,18 @@ async function bundle(source) {
   return result.outputFiles[0].text
 }
 
-export const build = async () => ({
-  'dist/dashwave.js': await bundle('src/dashwave.js'),
-  'dist/card.js': await bundle('src/card.js'),
-  'dist/noble-license.txt': read('node_modules/@noble/curves/LICENSE'),
-})
+export async function build() {
+  const reader = await bundle('src/dashwave.js')
+  const license = read('node_modules/@noble/curves/LICENSE')
+  return {
+    'dist/dashwave.js': reader,
+    'dist/card.js': await bundle('src/card.js'),
+    'dist/noble-license.txt': license,
+    // The skill is copied as a folder, so it has everything it needs in it.
+    'skills/dash-wave/scripts/dashwave.js': reader,
+    'skills/dash-wave/scripts/noble-license.txt': license,
+  }
+}
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const check = process.argv.includes('--check')
@@ -40,6 +48,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.log(check ? 'not current:' : 'made', file)
     if (!check) fs.writeFileSync(at(file), text)
   }
-  if (!old) console.log('dist is current')
+  if (!old) console.log('everything is current')
   if (check && old) process.exit(1)
 }

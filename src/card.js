@@ -3,9 +3,10 @@
     MIT License, Copyright (c) 2026 August James
     With noble-curves and noble-hashes, MIT License, Copyright (c) 2022 Paul Miller (noble-license.txt) */
 
-/* The card reads the Wave from its home each time somebody comes by, so a name that is taken back there is gone here,
-   too. It is a reader and keeps part 7 of STANDARD.md: the whole home stands beside the name, it says what is proven,
-   and every text stands in a piece of its own. It shows no address to pay to. Whoever wants to give goes to the home.
+/* The card reads the Wave from its home each time somebody comes by, and once a day while the page is open. So a name
+   that is taken back there is gone here, too. It is a reader and keeps part 7 of STANDARD.md: the whole home stands
+   beside the name, what the card has checked itself stands in a box of its own, and no text of the Wave ever gets in
+   there. It shows no address to pay to. Whoever wants to give goes to the home.
 
    What stands between the tags is there until the Wave is read, and stays if it can't be:
 
@@ -36,7 +37,8 @@ img {
   -webkit-mask-image: linear-gradient(180deg, #000 58%, transparent 97%);
   mask-image: linear-gradient(180deg, #000 58%, transparent 97%)
 }
-h2, h3, p { margin: 0; overflow-wrap: anywhere }
+h2, h3, p, ul { margin: 0; overflow-wrap: anywhere }
+h2, p { overflow: hidden; overflow: clip; overflow-clip-margin: .2em }
 h2 {
   position: relative; margin-top: 4px; letter-spacing: -.045em; color: #f6faff;
   font: 575 clamp(25px, 8.6cqw, 36px)/1.16 "Waves Unbounded", ${LETTERS}
@@ -48,6 +50,20 @@ h3 + p { margin-top: 3px }
 .short { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden }
 .set { color: #8de9ff; font-weight: 560 }
 .quiet { margin-top: 4px; font-size: 15px; color: #b9cedb }
+.checked {
+  margin-top: 24px; padding: 14px 16px 15px; border-radius: 17px; corner-shape: superellipse(2.15);
+  background: #071524; box-shadow: inset 0 0 0 1px rgba(141, 233, 255, .34)
+}
+.checked h3 { margin: 0 0 6px; font-size: 15px }
+.checked + .quiet { margin-top: 12px }
+.checked ul { padding: 0; list-style: none }
+.checked li { position: relative; padding-left: 24px; font-size: 15px; line-height: 1.38 }
+.checked li + li { margin-top: 5px }
+.checked li::before { content: "–"; position: absolute; left: 4px; color: #b9cedb }
+.checked .yes::before {
+  content: ""; left: 3px; top: .22em; width: 5px; height: 10px; border: solid #8de9ff; border-width: 0 2px 2px 0;
+  transform: rotate(42deg)
+}
 a { color: inherit }
 a:focus-visible { outline: 2px solid #8de9ff; outline-offset: 3px }
 .go {
@@ -91,9 +107,24 @@ const inMoney = ({ amount, asset }) =>
   amount.replace(/^\d+/, (n) => n.replace(/\B(?=(\d{3})+$)/g, ',')) + ' ' + asset
 const withoutHttps = (home) => home.replace(/^https:\/\//, '')
 
+/* "Its Dash address is proven by its own key." or "2 of its 3 Dash addresses are proven by their own keys." */
+function sayAddresses(all) {
+  const good = all.filter((address) => address.proven).length
+  if (all.length === 1) {
+    if (all[0].test) return ['', 'Its Dash address is on the test network. It has no real money.']
+    if (good) return ['yes', 'Its Dash address is proven by its own key.']
+    return ['', 'It has a Dash address. Its key hasn’t proven it yet.']
+  }
+  const test = all.filter((address) => address.test).length
+  const some = good === all.length ? `Its ${inWords(good)}` : `${capital(inWords(good) || 'none')} of its ${inWords(all.length)}`
+  const lines = `${some} Dash addresses ${good === 1 ? 'is' : 'are'} proven.`
+  return [good === all.length ? 'yes' : '', lines + (test ? ` ${capital(inWords(test))} of them ${test === 1 ? 'is' : 'are'} on the test network.` : '')]
+}
+
 // --- the card -----------------------------------------------------------------------------------------
 
 function draw({ wave, home, proven }) {
+  const { people, named = [] } = wave.trust_base
   const box = element('div', 'in')
   const add = (tag, name, ...inside) => box.append(element(tag, name, ...inside))
 
@@ -111,11 +142,11 @@ function draw({ wave, home, proven }) {
     add('p', '', own(move.text))
     const terms = [move.by && 'By ' + inDays(move.by), move.cost && inMoney(move.cost)].filter(Boolean)
     if (terms.length) add('p', 'set', terms.join(' · '))
+    if (move.by && !wave.ended && move.by < new Date().toISOString().slice(0, 10)) add('p', 'quiet', 'That day is past.')
     const { by, of } = move.signed
-    if (of > 1) add('p', 'quiet', `Signed by ${inWords(by)} of ${inWords(of)}.`)
+    if (of > 1 || people > 1) add('p', 'quiet', `Signed by ${inWords(by)} of ${inWords(of)}.`)
   }
 
-  const { people, named = [] } = wave.trust_base
   const shown = named.slice(0, 6)
   const more = people - shown.length
   add('h3', '', 'Our trust base')
@@ -124,14 +155,14 @@ function draw({ wave, home, proven }) {
   if (more > 0 && !shown.length)
     add('p', '', `${capital(inWords(more))} ${more === 1 ? 'person stands' : 'people stand'} behind it.`)
 
-  const dash = (wave.funding || []).findIndex((entry) => entry.asset === 'DASH')
-  if (dash >= 0) {
-    add('h3', '', 'Funding')
-    if (wave.funding[dash].network === 'test') add('p', '', 'Its address is on the test network. It has no real money.')
-    else if (proven[dash]) add('p', '', 'Its Dash address is proven by its own key.')
-    else add('p', '', 'It has a Dash address. Its key hasn’t proven it yet.')
-    add('p', 'quiet', 'What you send is a gift: no Wave can promise a return.')
-  }
+  if (wave.updated) add('p', 'quiet', `Last changed on ${inDays(wave.updated.slice(0, 10))}.`)
+
+  const checked = element('ul', '', element('li', 'yes', 'This Wave lives at its home.'))
+  const all = (wave.funding || []).map((entry, i) => ({ ...entry, proven: proven[i], test: entry.network === 'test' }))
+  const dash = all.filter((entry) => entry.asset === 'DASH')
+  if (dash.length && !wave.ended) checked.append(element('li', ...sayAddresses(dash)))
+  box.append(element('div', 'checked', element('h3', '', 'Checked by this card'), checked))
+  if (all.length && !wave.ended) add('p', 'quiet', 'What you send is a gift: no Wave can promise a return.')
 
   box.append(linkTo(home, 'go', 'See the whole Wave'))
   return box
@@ -165,6 +196,8 @@ function picture() {
 
 // So that this file can be loaded where there is no browser, for a build or a test.
 const Base = typeof HTMLElement === 'undefined' ? class {} : HTMLElement
+
+const DAY = 24 * 60 * 60 * 1000
 
 class DashWave extends Base {
   static observedAttributes = ['home']
@@ -200,6 +233,7 @@ class DashWave extends Base {
 
   disconnectedCallback() {
     if (this.eye) this.eye.disconnect()
+    this.stop()
   }
 
   attributeChangedCallback(_, before, now) {
@@ -221,11 +255,31 @@ class DashWave extends Base {
 
   async read() {
     const home = this.getAttribute('home') || ''
+    this.stop()
     if (!isHome(home)) return
+    const turn = (this.turn = (this.turn || 0) + 1)
     const result = await readWave(home).catch(() => null)
-    if (!result || !result.ok || this.getAttribute('home') !== home) return
-    askForLetters()
-    this.show(picture(), draw(result))
+    if (turn !== this.turn || !this.isConnected) return // an older answer never covers a newer one
+    this.askAgain()
+    if (result?.ok) {
+      askForLetters()
+      this.show(picture(), draw(result))
+    } else if (result && (result.at === 'broken' || result.at === 'copy' || [404, 410].includes(result.status))) this.wait()
+  }
+
+  /* Once a day, also when the page was asleep in between. */
+  askAgain() {
+    const asked = Date.now()
+    this.again = () => {
+      if (!document.hidden && Date.now() - asked > DAY) this.read()
+    }
+    this.clock = setInterval(this.again, DAY / 24)
+    document.addEventListener('visibilitychange', this.again)
+  }
+
+  stop() {
+    clearInterval(this.clock)
+    if (this.again) document.removeEventListener('visibilitychange', this.again)
   }
 }
 

@@ -1,6 +1,6 @@
 {
   "name": "dash-wave-standard",
-  "version": "1.0.0-draft.1",
+  "version": "1.0.0-draft.2",
   "private": true,
   "description": "Three questions turn your idea into a proposal people can back. The Dash Wave Standard: the text, a reader, a card and test files.",
   "license": "(MIT AND CC-BY-4.0)",
@@ -18,8 +18,12 @@
     "./contract.json": "./contract.json"
   },
   "scripts": {
+    "check": "node skills/dash-wave/scripts/check.mjs",
     "build": "node scripts/build.mjs",
     "test": "node --test \"tests/*.test.mjs\"",
+    "vectors": "node scripts/vectors.mjs",
+    "fuzz": "node scripts/fuzz.mjs",
+    "sabotage": "node scripts/sabotage.mjs",
     "sign": "node scripts/sign.mjs"
   },
   "dependencies": { "@noble/curves": "1.9.7", "@noble/hashes": "1.8.0" },

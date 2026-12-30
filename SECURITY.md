@@ -12,4 +12,7 @@ What counts, above all:
 
 Send the file or the steps, and say what you expected. We answer, close it, and name you in part 11 of the standard if you like. Please give us 90 days before you publish it.
 
-Known, and written in the standard: whoever takes over the site of a home can put an address of their own there and prove it.
+Known, and written in the standard:
+
+- Whoever takes over the site of a home can put an address of their own there and prove it. That is why a reader says for 30 days that an address is new.
+- On Dash Platform the builder alone gives and takes seats. That is why a reader says how many signed, and how many there were.
