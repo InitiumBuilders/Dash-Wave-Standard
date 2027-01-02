@@ -263,7 +263,8 @@ export function checkWave(file) {
     const on = must(value(o, 'on', at + '.on', isDay, 'not-a-day'), at + '.on')
     const link = value(o, 'link', at + '.link', isLink, 'not-a-link')
     const tx = value(o, 'tx', at + '.tx', isHash, 'not-a-hash')
-    return what === undefined || on === undefined ? undefined : clean({ text: what, on, link, tx })
+    const signed = value(o, 'signed', at + '.signed', isSigned, 'not-signed')
+    return what === undefined || on === undefined ? undefined : clean({ text: what, on, link, tx, signed: signed && { by: signed.by, of: signed.of } })
   }
 
   const readFunding = (o, at) => {

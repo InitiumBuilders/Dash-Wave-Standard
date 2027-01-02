@@ -196,6 +196,26 @@
             "type": "string",
             "pattern": "^[0-9a-f]{64}$",
             "description": "The hash of a Dash transaction."
+          },
+          "signed": {
+            "type": "object",
+            "description": "How many people confirmed it, and how many the trust base had when they did. More than half have to.",
+            "required": [
+              "by",
+              "of"
+            ],
+            "properties": {
+              "by": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000000
+              },
+              "of": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 1000000
+              }
+            }
           }
         }
       }

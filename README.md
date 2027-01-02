@@ -4,7 +4,7 @@
 
 Who needs what you're building? What do you do next? Who can vouch for you? A Dash Wave answers these in one small file on a site of your own. Any other site can read it, check it and show it.
 
-[Read the standard](STANDARD.md) · [Write a Wave or check one](https://www.motus.love/waves/standard) · Version 1 is a draft, and this is the second one
+[Read the standard](STANDARD.md) · [Write a Wave or check one](https://www.motus.love/waves/standard) · Version 1 is a draft, and this is the third one
 
 ## A Wave
 

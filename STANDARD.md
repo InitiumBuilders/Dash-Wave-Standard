@@ -1,6 +1,6 @@
 # The Dash Wave Standard
 
-Version 1, second draft. December 30, 2026. By August James.
+Version 1, third draft. January 1, 2027. By August James.
 
 Three questions turn your idea into a proposal people can back.
 
@@ -62,7 +62,7 @@ The file is JSON in UTF-8, without a byte order mark, and at most 65,536 bytes. 
     ]
   },
   "done": [
-    { "text": "Cook for twenty people.", "on": "2026-12-20" }
+    { "text": "Cook for twenty people.", "on": "2026-12-20", "signed": { "by": 3, "of": 3 } }
   ],
   "updated": "2026-12-30T01:12:00Z"
 }
@@ -76,7 +76,7 @@ The file is JSON in UTF-8, without a byte order mark, and at most 65,536 bytes. 
 | `story` | yes | Who needs what you're building, and why it matters. At most 1,200 characters, which reads in about a minute. Two line breaks begin a new paragraph. In the file a line break is written `\n`, and a quotation mark `\"`. |
 | `next_move` | no | What you do next (part 3). |
 | `trust_base` | yes | The people who stand behind it (part 4). |
-| `done` | no | A list of moves that are finished, the newest first, at most 60. Each has `text` (one line, at most 300 characters) and `on` (a day). It may have `link` (a link that shows it) and `tx` (the hash of a Dash transaction). |
+| `done` | no | A list of moves that are finished, the newest first, at most 60. Each has `text` (one line, at most 300 characters) and `on` (a day). It may have `link` (a link that shows it), `tx` (the hash of a Dash transaction) and `signed` (how many people confirmed it, part 3). |
 | `funding` | no | A list of addresses where funding goes, at most 5 (part 5). |
 | `proposal` | no | The hash of its Dash DAO proposal, once it is on the ballot. The proposal's own URL has to be this home, letter for letter. |
 | `platform` | no | The id of its document on Dash Platform (part 9), as Platform writes it: 32 bytes in base58. |
@@ -128,6 +128,8 @@ A Wave has one next move at a time: what you will deliver, by when, and what it 
 - `asset` is a short name, such as `"DASH"` or `"USD"`: 2 to 12 letters (`A` to `Z`, `a` to `z`), digits or points, and it doesn't begin with a point. If the letters D, A, S, H stand in it in a row, in capital or small letters and with points left out, it is `DASH` itself or it breaks the rule, as `Dash` and `dash` do. So nothing else carries the name of Dash.
 
 The trust base signs a move together. **It counts once more than half of them have signed:** `by` is larger than half of `of`, and never larger than `of`. Until then no `next_move` stands in the file. A move whose words change has no signatures any more.
+
+**A move that is finished can say who stood there.** An entry of `done` may have `signed` too: how many people confirmed that it is done, and how many the trust base had when they did. The same rule holds. Without enough of them the count is left out, and the move stays.
 
 ## 4. A name needs a yes
 
@@ -285,3 +287,4 @@ Within version 1 a field can be added only if a reader may ignore it. Everything
 
 - December 30, 2026, first draft. An AI agent that had seen nothing but this text wrote a reader from it, in another language, and it came to the same result for every test file.
 - December 30, 2026, second draft, after two more AI agents had read it: one to break it, one to edit it. A home can't hide dots and slashes behind `%`, and it can't end with `/wave`. `updated` may be missing. A line break may come as two characters. What nobody can see is cut out of a text. A link has fewer signs. Another coin can say its network. A Wave that is over shows no address. New rules say what a reader remembers about addresses, how the list in part 8 is read, and how part 9 counts.
+- January 1, 2027, third draft. A finished move can say how many people confirmed it: `signed`, in an entry of `done`. A reader that doesn't know the field leaves it out.

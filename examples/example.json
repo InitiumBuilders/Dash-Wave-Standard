@@ -34,7 +34,11 @@
   "done": [
     {
       "text": "Cook for twenty people.",
-      "on": "2026-12-20"
+      "on": "2026-12-20",
+      "signed": {
+        "by": 3,
+        "of": 3
+      }
     }
   ],
   "funding": [

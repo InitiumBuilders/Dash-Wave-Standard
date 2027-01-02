@@ -47,6 +47,7 @@ Only `dashwave`, `home`, `name`, `story` and `trust_base` with its `people` have
 
 - **A name.** Only people who said yes for this Wave are named. Everybody else is counted in `people`. Tell them that archives can keep a name after it is gone.
 - **`signed`.** How many of the people really agreed to this move, and how many there are. A move counts once more than half agreed. Below that, leave `next_move` out.
+- **What is finished.** Each entry of `done` has `text` and the day, `on`. If people confirmed it, say how many: `signed`, by the same rule.
 - **An address for funding.** Only one the person gives you, never one you found. It needs `signed` too. Never ask for a private key or recovery words. To prove a Dash address, the person signs this line in their own wallet, and what comes back goes into `proof`:
   `This address belongs to the Dash Wave at <home>: <address>`
 

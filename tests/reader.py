@@ -261,7 +261,7 @@ WAVE = obj(
      "trust_base": obj({"people": whole}, {"named": items(PERSON, 60)}, trust)},
     {"next_move": obj({"text": text(300), "signed": SIGNED},
                       {"by": day, "cost": obj({"amount": AMOUNT, "asset": asset}), "since": time}),
-     "done": items(obj({"text": text(300), "on": day}, {"link": link, "tx": HASH}), 60),
+     "done": items(obj({"text": text(300), "on": day}, {"link": link, "tx": HASH, "signed": SIGNED}), 60),
      "funding": items(obj({"asset": asset, "address": anything, "signed": SIGNED},
                           {"network": anything, "proof": anything}, funded), 5),
      "proposal": HASH, "language": LANGUAGE, "began": day, "ended": day, "updated": time,

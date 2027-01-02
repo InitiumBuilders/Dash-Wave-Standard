@@ -68,6 +68,7 @@ export const faults = [
   place('done[0].on', 'today', 'not-a-day'),
   place('done[0].link', 'example.org', 'not-a-link'),
   place('done[0].tx', 'abc', 'not-a-hash'),
+  place('done[0].signed', { by: 1, of: 2 }, 'not-signed'),
   place('funding[0].asset', undefined, 'missing'),
   place('funding[0].asset', '?', 'not-an-asset'),
   place('funding[0].signed', { by: 1, of: 2 }, 'not-signed'),
